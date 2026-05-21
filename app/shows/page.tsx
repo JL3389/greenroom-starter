@@ -1,4 +1,5 @@
 import { getAllShows } from "@/lib/queries";
+import { AGENT_FLAGS, FLAGGED_SHOW_IDS } from "@/lib/agentFlags";
 import {
   formatMoneyCompact,
   formatShowDate,
@@ -21,6 +22,8 @@ export default async function ShowsPage() {
     (sum, r) => sum + (r.settlement?.totalToArtist ?? 0),
     0,
   );
+
+  const agentFlagMap = new Map(AGENT_FLAGS.filter((f) => !f.resolved).map((f) => [f.showId, f]));
 
   const serialized: ShowRow[] = reversed.map(({ show, artist, deal, settlement }) => ({
     show: {
@@ -54,6 +57,9 @@ export default async function ShowsPage() {
     dateFormatted: formatShowDate(show.date),
     dateRelative: relativeShowDate(show.date),
     month: formatShowMonth(show.date),
+    hasAgentFlag: FLAGGED_SHOW_IDS.has(show.id),
+    agentFlagAgentName: agentFlagMap.get(show.id)?.agentName,
+    agentFlagComment: agentFlagMap.get(show.id)?.comment,
   }));
 
   return (

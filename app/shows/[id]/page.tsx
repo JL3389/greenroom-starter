@@ -6,6 +6,7 @@ import {
   AlertCircle,
   Clock,
   TrendingUp,
+  ClipboardCheck,
 } from "lucide-react";
 import { getShowById } from "@/lib/queries";
 import {
@@ -119,12 +120,22 @@ export default async function ShowDetailPage({
               </span>
             </div>
           </div>
-          <Link href={`/shows/${show.id}/settle`} className="mt-6 shrink-0">
-            <Button variant="brand" size="lg">
-              <FileSpreadsheet className="h-4 w-4" />
-              {settlement ? "View settlement" : "Settle show"}
-            </Button>
-          </Link>
+          <div className="mt-6 shrink-0 flex items-center gap-2">
+            {deal && (
+              <Link href={`/shows/${show.id}/confirm`}>
+                <Button variant="secondary" size="lg">
+                  <ClipboardCheck className="h-4 w-4" />
+                  Deal confirmation
+                </Button>
+              </Link>
+            )}
+            <Link href={`/shows/${show.id}/settle`}>
+              <Button variant="brand" size="lg">
+                <FileSpreadsheet className="h-4 w-4" />
+                {settlement ? "View settlement" : "Settle show"}
+              </Button>
+            </Link>
+          </div>
         </div>
 
         {/* Key numbers strip */}

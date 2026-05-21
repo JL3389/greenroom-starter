@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Search, Calendar } from "lucide-react";
+import { ArrowUpRight, Search, Calendar, MessageSquareWarning } from "lucide-react";
 import { DealTypeBadge, PlainBadge } from "@/components/ui/badge";
 
 type Status = "booked" | "advanced" | "day_of" | "settled" | "closed";
@@ -15,6 +15,9 @@ export type ShowRow = {
   dateFormatted: string;
   dateRelative: string;
   month: string;
+  hasAgentFlag?: boolean;
+  agentFlagAgentName?: string;
+  agentFlagComment?: string;
 };
 
 const lifecycleStatusVariants: Record<
@@ -33,6 +36,7 @@ const lifecycleStatusVariants: Record<
 };
 
 function getAccentColor(row: ShowRow): string {
+  if (row.hasAgentFlag) return "bg-amber-500";
   if (row.settlement) {
     const s = row.settlement.status;
     if (s === "paid" || s === "finalized" || s === "signed") return "bg-brand-500";
@@ -56,6 +60,8 @@ function groupByMonth(rows: ShowRow[]): { month: string; rows: ShowRow[] }[] {
 export function ShowsList({ rows }: { rows: ShowRow[] }) {
   const [query, setQuery] = useState("");
 
+  const flagged = useMemo(() => rows.filter((r) => r.hasAgentFlag), [rows]);
+
   const filtered = useMemo(() => {
     if (!query.trim()) return rows;
     const q = query.toLowerCase();
@@ -67,10 +73,35 @@ export function ShowsList({ rows }: { rows: ShowRow[] }) {
     );
   }, [rows, query]);
 
-  const months = useMemo(() => groupByMonth(filtered), [filtered]);
+  const filteredNormal = useMemo(
+    () => filtered.filter((r) => !r.hasAgentFlag),
+    [filtered],
+  );
+
+  const months = useMemo(() => groupByMonth(filteredNormal), [filteredNormal]);
 
   return (
     <div>
+      {/* Needs attention */}
+      {flagged.length > 0 && !query && (
+        <section className="mb-10">
+          <div className="flex items-center gap-2 mb-3">
+            <MessageSquareWarning className="h-4 w-4 text-amber-600" />
+            <h3 className="text-[13px] font-semibold text-ink-900">
+              Needs attention
+            </h3>
+            <span className="text-[11px] font-mono tabular text-amber-600">
+              {flagged.length} {flagged.length === 1 ? "show" : "shows"}
+            </span>
+          </div>
+          <div className="space-y-2">
+            {flagged.map((row) => (
+              <NeedsAttentionRow key={row.show.id} row={row} />
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Search */}
       <div className="mb-6">
         <div className="relative">
@@ -86,7 +117,7 @@ export function ShowsList({ rows }: { rows: ShowRow[] }) {
       </div>
 
       {/* Results */}
-      {filtered.length === 0 ? (
+      {filteredNormal.length === 0 && filtered.length === 0 ? (
         <div className="py-20 text-center">
           <Calendar className="h-8 w-8 text-ink-200 mx-auto mb-3" />
           <div className="text-[14px] text-ink-500">
@@ -130,7 +161,7 @@ export function ShowsList({ rows }: { rows: ShowRow[] }) {
       {query && filtered.length > 0 && (
         <div className="mt-4 text-center">
           <span className="text-[12px] text-ink-400">
-            {filtered.length} of {rows.length} shows
+            {filteredNormal.length} of {rows.length} shows
           </span>
         </div>
       )}
@@ -189,7 +220,9 @@ function ShowListRow({ row }: { row: ShowRow }) {
         </div>
 
         <div className="flex justify-end">
-          {settlement ? (
+          {row.hasAgentFlag ? (
+            <PlainBadge variant="amber">Needs attention</PlainBadge>
+          ) : settlement ? (
             <SettlementPill status={settlement.status} />
           ) : null}
         </div>
@@ -197,6 +230,32 @@ function ShowListRow({ row }: { row: ShowRow }) {
         <ArrowUpRight className="h-3.5 w-3.5 text-ink-200 group-hover:text-ink-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 transition-all duration-150" />
       </Link>
     </li>
+  );
+}
+
+function NeedsAttentionRow({ row }: { row: ShowRow }) {
+  return (
+    <Link
+      href={`/shows/${row.show.id}/confirm`}
+      className="flex items-start gap-4 px-4 py-3.5 rounded-xl bg-amber-50/60 ring-1 ring-amber-200/70 hover:bg-amber-50 hover:ring-amber-300/80 transition-all group"
+    >
+      <MessageSquareWarning className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+      <div className="flex-1 min-w-0">
+        <div className="flex items-baseline gap-2.5">
+          <span className="text-[14px] font-medium text-ink-900 group-hover:text-brand-800 transition-colors">
+            {row.artist?.name ?? "—"}
+          </span>
+          <span className="text-[11px] text-ink-400 tabular">{row.dateFormatted}</span>
+        </div>
+        {row.agentFlagAgentName && row.agentFlagComment && (
+          <p className="text-[12px] text-amber-800 mt-0.5 leading-relaxed truncate">
+            <span className="font-medium">{row.agentFlagAgentName}:</span>{" "}
+            &ldquo;{row.agentFlagComment}&rdquo;
+          </p>
+        )}
+      </div>
+      <ArrowUpRight className="h-3.5 w-3.5 text-amber-400 group-hover:text-amber-600 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 transition-all duration-150 shrink-0 mt-0.5" />
+    </Link>
   );
 }
 
